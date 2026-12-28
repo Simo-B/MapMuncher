@@ -1,36 +1,28 @@
 # MapMuncher
 
-**Mange les vraies rues de ton quartier en 3 secondes — zéro inscription.**
+**Mange les rues de ton quartier en 3 secondes — zéro inscription.**
 
 Jeu d'arcade web viral inspiré des labyrinthes néon, généré en temps réel à partir des vraies rues et commerces d'OpenStreetMap (stack 100 % gratuite : Photon + Overpass API avec proxy/cache anti-crash).
 
-## Fonctionnalités V1
+## Fonctionnalités
 
-- **Zéro friction** : géolocalisation (« Mon quartier »), recherche d'adresse en direct (Photon / Nominatim) ou 6 **Villes Légendaires** en 1 clic (Champs-Élysées, Le Marais, Shibuya, SoHo NYC, Presqu'île Lyon, Soho Londres).
-- **Gameplay jouable sur vraies rues** :
-  - Graphe routier nettoyé côté serveur (snap 8 m, compression des nœuds degré-2 avec conservation des courbes, plus grande composante connexe).
-  - **Input Buffering (350 ms)** + **Angle Snapping** aux intersections.
-  - **Téléporteurs de bordure** (paires de portails opposés) et **méga-pastilles dorées** dans les impasses.
-  - 4 fantômes avec pathfinding BFS (`BLITZ`, `VEX`, `ORBIT`, `GLITCH`).
-  - Contrôles clavier (Flèches, ZQSD, WASD) et mobile (swipe tactile ultra réactif + pavé directionnel).
-  - Synthétiseur audio arcade Web Audio (zéro fichier audio externe).
-- **Boucle virale** :
-  - Carte récapitulative PNG façon Strava/Wordle (générée sur Canvas).
-  - Lien de défi magique (`?lat=...&lng=...&name=...&target=...&challenger=...`) avec barre d'objectif en direct.
-  - Classement hyper-local **Roi du quartier (72h)** sans inscription.
-- **Monétisation prête dès le Jour 1 (3 paliers)** :
-  1. **Palier 1 — Rewarded Video** (`src/services/adProvider.ts`) : adaptateur plug-and-play Google AdSense H5 Games Ads (`window.adBreak`) et AdinPlay (`window.aiptag`), avec aperçu interactif intégré de 5s pour « Revivre ici » et « Radar Fantômes ».
-  2. **Palier 2 — Sponsored POIs Self-Serve (19 €/mois)** : modale dédiée permettant à n'importe quel commerce de s'activer en démo live sur la carte (couleur néon, pouvoir spécial, message et code promo + compteurs impressions/récupérations).
-  3. **Palier 3 — Drive-to-Store / Marques** : moteur de règles automatique transformant les enseignes détectées sur OpenStreetMap (mode démo actif : Starbucks, McDonald's, Red Bull Spot).
+- **Zéro friction** : géolocalisation (« Mon quartier »), recherche d'adresse en direct (Photon / Nominatim) ou 6 **Villes Légendaires** en 1 clic.
+- **Gameplay jouable sur vraies rues** : snap 8 m, compression degré-2, plus grande composante connexe, **input buffering 480 ms** + **angle snapping**, téléporteurs de bordure, méga-pastilles d'impasse, 4 fantômes BFS, clavier (Flèches / ZQSD / WASD), swipe mobile + pavé tactile, synthétiseur audio Web Audio.
+- **Boucle virale** : carte récapitulative PNG 900×1125 façon Strava/Wordle, lien de défi magique (`?lat=...&lng=...&name=...&target=...`), classement hyper-local **Roi du quartier (72 h)** sans inscription.
+- **Monétisation sans Stripe dès le Jour 1** :
+  1. **Offre Pionnier (Liste d'attente · 1er mois offert)** : formulaire intégré avec aperçu néon immédiat sur la carte, compteur live anonyme, anti-spam honeypot et persistance privée.
+  2. **Espace Fondateur privé** (`ADMIN_KEY`) : consultation des leads, export CSV, activation en live en 1 clic et suppression.
+  3. **Rewarded Video** (`src/services/adProvider.ts`) : adaptateur prêt pour Google AdSense H5 Games Ads / AdinPlay (« Revivre ici » et « Radar Fantômes »).
+  4. **Drive-to-Store / Marques** : règles démo actives sur les vrais **Starbucks**, **McDonald's** et enseignes locales (**Red Bull Spot**).
 
-## Architecture
+## Déploiement Vercel (0 € / sans facturation)
 
-- `server.js` : serveur Node.js/Express (`PORT` env, par défaut `8080`) exposant `/api/geocode`, `/api/reverse`, `/api/map`, `/api/sponsored-pois`, `/api/leaderboard`.
-- `server/overpass.js` : requêtes Overpass avec bascule multi-miroirs et cache géo LRU (~110 m, TTL 12h) + déduplication des requêtes simultanées.
-- `server/graphBuilder.js` : projection locale en mètres, snapping, compression, portails, pastilles et overlay sponsorisé.
-- `src/` : React 19 + Vite 6 + TypeScript + HTML5 Canvas 2D HiDPI.
+- `vercel.json` : build Vite (`dist/`) + fonction Node.js (`api/index.js`) dans `cdg1` (Paris).
+- Persistance : **Vercel Blob (store privé)** lorsque `BLOB_READ_WRITE_TOKEN` est défini (sinon repli mémoire automatique en local).
+- Variable d'environnement requise en prod : `ADMIN_KEY` (clé privée d'accès à l'Espace Fondateur).
+- Métriques personnalisées émises via `@vercel/functions` : `map.loaded`, `map.duration_ms`, `geocode.searched`, `geocode.duration_ms`, `sponsor_lead.created`, `leaderboard.submitted`.
 
-## Commandes
+## Commandes locales
 
 ```bash
 bun install
@@ -38,5 +30,3 @@ bun run typecheck
 bun run build
 npm start
 ```
-
-Ouvrir `http://localhost:8080`.

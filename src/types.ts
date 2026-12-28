@@ -190,3 +190,29 @@ export interface GameOverSummary {
   zone: ZoneInfo;
   shareCardDataUrl: string;
 }
+
+export interface SponsorLeadStats {
+  totalWaitlist: number;
+  zoneWaitlist: number;
+}
+
+export interface SponsorLeadRecord {
+  id: string;
+  brandName: string;
+  contact: string;
+  zoneKey: string;
+  zoneName: string;
+  city: string;
+  lat: number;
+  lng: number;
+  poiId: string | null;
+  matchName: string | null;
+  color: string;
+  bonusType: 'speed_fright' | 'fright' | 'combo';
+  bonusLabel: string;
+  promoText: string;
+  promoCode: string;
+  status: 'waitlist' | 'approved';
+  sponsorId: string | null;
+  createdAt: number;
+}

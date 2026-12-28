@@ -1270,3 +1270,207 @@ dialog.arcade-dialog::backdrop {
   justify-content: center;
   flex-wrap: wrap;
 }
+
+/* ===========================
+   Pioneer Waitlist & Founder Admin
+   =========================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.footer-right-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.founder-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+}
+
+.founder-link-btn:hover {
+  color: var(--text-main);
+  background: rgba(148, 163, 184, 0.12);
+}
+
+.waitlist-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.48rem 0.8rem;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #a5f3fc;
+  background: rgba(0, 229, 255, 0.09);
+  border: 1px solid rgba(0, 229, 255, 0.28);
+}
+
+.checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.checkbox-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--neon-green);
+}
+
+.roi-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+dialog.admin-dialog {
+  width: min(680px, calc(100vw - 1.5rem));
+}
+
+.admin-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.admin-counts {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.admin-counts strong {
+  color: var(--text-main);
+}
+
+.text-green {
+  color: #6ee7b7;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.btn-compact {
+  padding: 0.42rem 0.72rem;
+  font-size: 0.8rem;
+  border-radius: 10px;
+}
+
+.lead-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.lead-card {
+  padding: 0.78rem 0.9rem;
+  border-radius: 14px;
+  background: rgba(5, 9, 20, 0.82);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.lead-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.lead-date {
+  margin-left: auto;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.lead-status-pill {
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.lead-waiting {
+  background: rgba(255, 230, 0, 0.14);
+  color: var(--neon-yellow);
+  border: 1px solid rgba(255, 230, 0, 0.4);
+}
+
+.lead-approved {
+  background: rgba(0, 214, 125, 0.16);
+  color: #6ee7b7;
+  border: 1px solid rgba(0, 214, 125, 0.45);
+}
+
+.lead-meta {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.lead-meta strong {
+  color: var(--neon-cyan);
+}
+
+.lead-promo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+
+.lead-promo code {
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.74rem;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.lead-card-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.25rem;
+}
+

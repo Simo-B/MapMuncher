@@ -473,7 +473,15 @@ function poiCategoryPriority(category) {
   }
 }
 
-function snapPoisAndSponsors(rawPois, edges, centerLat, centerLng, radiusMeters, sponsorDemo) {
+function snapPoisAndSponsors(
+  rawPois,
+  edges,
+  centerLat,
+  centerLng,
+  radiusMeters,
+  sponsorDemo,
+  customSponsors,
+) {
   const candidates = [];
 
   for (const poi of rawPois) {
@@ -486,7 +494,7 @@ function snapPoisAndSponsors(rawPois, edges, centerLat, centerLng, radiusMeters,
         bestEdge = edge;
       }
     }
-    const sponsored = matchSponsoredPoi(poi, { sponsorDemo });
+    const sponsored = matchSponsoredPoi(poi, { sponsorDemo, customSponsors });
     const maxSnapDist = sponsored ? 95 : 60;
     if (!bestEdge || !bestHit || bestHit.distance > maxSnapDist) continue;
 
@@ -511,7 +519,7 @@ function snapPoisAndSponsors(rawPois, edges, centerLat, centerLng, radiusMeters,
   }
 
   // Inject custom self-serve Sponsored POIs in range if they didn't match an existing OSM POI
-  const customNearby = getCustomSponsorsNear(centerLat, centerLng, radiusMeters + 120);
+  const customNearby = getCustomSponsorsNear(customSponsors, centerLat, centerLng, radiusMeters + 120);
   for (const custom of customNearby) {
     const alreadyMatched = candidates.some((c) => c.sponsored?.id === custom.id);
     if (alreadyMatched) continue;
@@ -693,7 +701,7 @@ function chooseSpawns(nodes) {
 }
 
 export function buildPlayableGraph(elements, centerLat, centerLng, radiusMeters = 360, options = {}) {
-  const { sponsorDemo = true } = options;
+  const { sponsorDemo = true, customSponsors = [] } = options;
   const { snapCoords, rawEdges, rawPois } = simplifyRawNodes(elements, centerLat, centerLng);
   const compressed = compressDegreeTwoPaths(snapCoords, rawEdges);
   const { nodes, edges } = keepLargestComponent(snapCoords, compressed);
@@ -721,7 +729,15 @@ export function buildPlayableGraph(elements, centerLat, centerLng, radiusMeters 
   }
 
   const portalPairs = assignPortalsAndDeadEnds(nodes);
-  const pois = snapPoisAndSponsors(rawPois, edges, centerLat, centerLng, radiusMeters, sponsorDemo);
+  const pois = snapPoisAndSponsors(
+    rawPois,
+    edges,
+    centerLat,
+    centerLng,
+    radiusMeters,
+    sponsorDemo,
+    customSponsors,
+  );
   const pellets = buildPellets(nodes, edges, pois);
   const { spawnNodeId, ghostSpawnNodeIds } = chooseSpawns(nodes);
 

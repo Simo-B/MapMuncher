@@ -3,6 +3,8 @@ import type {
   LeaderboardEntry,
   MapPayload,
   SponsoredMeta,
+  SponsorLeadRecord,
+  SponsorLeadStats,
 } from '../types';
 
 async function readJsonOrThrow<T>(res: Response): Promise<T> {
@@ -51,8 +53,18 @@ export async function fetchSponsoredPois(): Promise<SponsoredMeta[]> {
   return data.sponsors;
 }
 
-export async function createSponsoredPoi(payload: {
+export async function fetchSponsorLeadStats(zoneKey?: string): Promise<SponsorLeadStats> {
+  const params = new URLSearchParams({ zoneKey: zoneKey || 'global' });
+  const res = await fetch(`/api/sponsor-leads/stats?${params.toString()}`);
+  return readJsonOrThrow<SponsorLeadStats>(res);
+}
+
+export async function submitSponsorLead(payload: {
   brandName: string;
+  contact: string;
+  zoneName: string;
+  zoneKey: string;
+  city: string;
   color: string;
   bonusLabel: string;
   bonusType: 'speed_fright' | 'fright' | 'combo';
@@ -62,13 +74,47 @@ export async function createSponsoredPoi(payload: {
   lng: number;
   poiId?: string | null;
   matchName?: string | null;
-}): Promise<{ sponsor: SponsoredMeta; sponsors: SponsoredMeta[] }> {
-  const res = await fetch('/api/sponsored-pois', {
+  activatePreview: boolean;
+  website?: string;
+}): Promise<{
+  lead: { id: string; brandName: string; zoneName: string; status: string; createdAt: number };
+  totalWaitlist: number;
+  zoneWaitlist: number;
+  previewSponsor: SponsoredMeta | null;
+}> {
+  const res = await fetch('/api/sponsor-leads', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  return readJsonOrThrow<{ sponsor: SponsoredMeta; sponsors: SponsoredMeta[] }>(res);
+  return readJsonOrThrow(res);
+}
+
+export async function fetchAdminLeads(adminKey: string): Promise<SponsorLeadRecord[]> {
+  const res = await fetch('/api/admin/leads', {
+    headers: { 'X-Admin-Key': adminKey },
+  });
+  const data = await readJsonOrThrow<{ leads: SponsorLeadRecord[] }>(res);
+  return data.leads;
+}
+
+export async function approveAdminLead(
+  adminKey: string,
+  leadId: string,
+): Promise<{ lead: SponsorLeadRecord; sponsor: SponsoredMeta }> {
+  const res = await fetch(`/api/admin/leads/${encodeURIComponent(leadId)}/approve`, {
+    method: 'POST',
+    headers: { 'X-Admin-Key': adminKey },
+  });
+  return readJsonOrThrow(res);
+}
+
+export async function deleteAdminLead(adminKey: string, leadId: string): Promise<void> {
+  const res = await fetch(`/api/admin/leads/${encodeURIComponent(leadId)}`, {
+    method: 'DELETE',
+    headers: { 'X-Admin-Key': adminKey },
+  });
+  await readJsonOrThrow<{ deleted: boolean }>(res);
 }
 
 export function trackSponsorEvent(id: string, type: 'impression' | 'pickup'): void {

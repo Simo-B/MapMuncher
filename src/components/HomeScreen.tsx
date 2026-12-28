@@ -22,6 +22,7 @@ interface HomeScreenProps {
   onToggleSponsorDemo: (next: boolean) => void;
   onStartLocation: (loc: { lat: number; lng: number; name?: string }) => void;
   onOpenSponsorModal: () => void;
+  onOpenAdmin: () => void;
   onClearError: () => void;
 }
 
@@ -33,6 +34,7 @@ export function HomeScreen({
   onToggleSponsorDemo,
   onStartLocation,
   onOpenSponsorModal,
+  onOpenAdmin,
   onClearError,
 }: HomeScreenProps) {
   const [query, setQuery] = useState(challenge?.name || '');
@@ -337,14 +339,23 @@ export function HomeScreen({
             <span>Mode Démo Sponsors (ex. Starbucks)</span>
           </label>
 
-          <button
-            type="button"
-            className="sponsor-link-btn"
-            onClick={onOpenSponsorModal}
-          >
-            <Sparkles size={14} aria-hidden="true" />
-            <span>Sponsoriser un lieu · 19 €/mois</span>
-          </button>
+          <div className="footer-right-actions">
+            <button
+              type="button"
+              className="sponsor-link-btn"
+              onClick={onOpenSponsorModal}
+            >
+              <Sparkles size={14} aria-hidden="true" />
+              <span>Devenir Sponsor Pionnier · 1er mois offert</span>
+            </button>
+            <button
+              type="button"
+              className="founder-link-btn"
+              onClick={onOpenAdmin}
+            >
+              Fondateur
+            </button>
+          </div>
         </footer>
       </div>
     </main>

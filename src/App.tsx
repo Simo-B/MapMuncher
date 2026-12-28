@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { AdminLeadsModal } from './components/AdminLeadsModal';
 import { GameView } from './components/GameView';
 import { HomeScreen } from './components/HomeScreen';
 import { SponsorModal } from './components/SponsorModal';
@@ -32,6 +33,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [sponsorDemo, setSponsorDemo] = useState(true);
   const [sponsorModalOpen, setSponsorModalOpen] = useState(false);
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
 
   const loadZone = useCallback(
     async (loc: { lat: number; lng: number; name?: string }, overrideSponsorDemo?: boolean) => {
@@ -58,7 +60,7 @@ export function App() {
     [sponsorDemo],
   );
 
-  const handleSponsorCreated = () => {
+  const handleSponsorUpdated = () => {
     if (payload) {
       loadZone({
         lat: payload.zone.lat,
@@ -86,7 +88,7 @@ export function App() {
         <GameView
           payload={payload}
           challenge={challenge}
-          paused={sponsorModalOpen}
+          paused={sponsorModalOpen || adminModalOpen}
           onExitHome={() => setPayload(null)}
           onOpenSponsorModal={() => setSponsorModalOpen(true)}
           onLeaderboardUpdated={handleLeaderboardUpdated}
@@ -100,6 +102,7 @@ export function App() {
           onToggleSponsorDemo={(next) => setSponsorDemo(next)}
           onStartLocation={(loc) => loadZone(loc)}
           onOpenSponsorModal={() => setSponsorModalOpen(true)}
+          onOpenAdmin={() => setAdminModalOpen(true)}
           onClearError={() => setError(null)}
         />
       )}
@@ -109,7 +112,14 @@ export function App() {
         zone={payload?.zone || null}
         pois={payload?.graph.pois || []}
         onClose={() => setSponsorModalOpen(false)}
-        onCreated={handleSponsorCreated}
+        onCreated={handleSponsorUpdated}
+        onOpenAdmin={() => setAdminModalOpen(true)}
+      />
+
+      <AdminLeadsModal
+        open={adminModalOpen}
+        onClose={() => setAdminModalOpen(false)}
+        onApproved={handleSponsorUpdated}
       />
     </>
   );

@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { BarChart3, CheckCircle2, Sparkles, X } from 'lucide-react';
-import { createSponsoredPoi, fetchSponsoredPois } from '../services/api';
-import type { MapPoi, SponsoredMeta, ZoneInfo } from '../types';
+import { BarChart3, CheckCircle2, Lock, Sparkles, Users, X } from 'lucide-react';
+import {
+  fetchSponsoredPois,
+  fetchSponsorLeadStats,
+  submitSponsorLead,
+} from '../services/api';
+import type { MapPoi, SponsoredMeta, SponsorLeadStats, ZoneInfo } from '../types';
 
 interface SponsorModalProps {
   open: boolean;
@@ -9,6 +13,7 @@ interface SponsorModalProps {
   pois: MapPoi[];
   onClose: () => void;
   onCreated: () => void;
+  onOpenAdmin: () => void;
 }
 
 const NEON_COLORS = [
@@ -19,19 +24,31 @@ const NEON_COLORS = [
   { hex: '#C77DFF', label: 'Violet Flash' },
 ];
 
-export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorModalProps) {
+export function SponsorModal({
+  open,
+  zone,
+  pois,
+  onClose,
+  onCreated,
+  onOpenAdmin,
+}: SponsorModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [selectedPoiId, setSelectedPoiId] = useState<string>('custom');
-  const [brandName, setBrandName] = useState('Boulangerie du Coin');
+  const [brandName, setBrandName] = useState('');
+  const [contact, setContact] = useState('');
+  const [zoneInput, setZoneInput] = useState(zone?.zoneName || 'Paris');
   const [color, setColor] = useState('#00D67D');
   const [bonusType, setBonusType] = useState<'speed_fright' | 'fright' | 'combo'>('speed_fright');
   const [bonusLabel, setBonusLabel] = useState('Super-Bonus Caféine x2');
-  const [promoText, setPromoText] = useState('-10% sur ton espresso · Code : MUNCHLOCAL');
-  const [promoCode, setPromoCode] = useState('MUNCHLOCAL');
+  const [promoText, setPromoText] = useState('-10% sur ton espresso · Code : PIONNIER');
+  const [promoCode, setPromoCode] = useState('PIONNIER');
+  const [activatePreview, setActivatePreview] = useState(true);
+  const [honeypot, setHoneypot] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [sponsors, setSponsors] = useState<SponsoredMeta[]>([]);
+  const [leadStats, setLeadStats] = useState<SponsorLeadStats | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -41,13 +58,17 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
       if (!dialog.open) dialog.showModal();
       setError(null);
       setSuccessMsg(null);
+      if (zone?.zoneName) setZoneInput(zone.zoneName);
       fetchSponsoredPois()
         .then(setSponsors)
+        .catch(() => {});
+      fetchSponsorLeadStats(zone?.zoneKey)
+        .then(setLeadStats)
         .catch(() => {});
     } else if (dialog.open) {
       dialog.close();
     }
-  }, [open]);
+  }, [open, zone?.zoneKey, zone?.zoneName]);
 
   // Safari fallback for declarative light-dismiss <dialog closedby="any">
   useEffect(() => {
@@ -86,14 +107,36 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
     setError(null);
     setSuccessMsg(null);
 
+    if (brandName.trim().length < 2) {
+      setError('Indique le nom de ton commerce ou de ta marque.');
+      return;
+    }
+    if (contact.trim().length < 3) {
+      setError('Ajoute un email, un @Instagram ou un numéro pour te recontacter.');
+      return;
+    }
+
     const chosenPoi = pois.find((p) => p.id === selectedPoiId);
     const targetLat = chosenPoi?.lat ?? zone?.lat ?? 48.8698;
     const targetLng = chosenPoi?.lng ?? zone?.lng ?? 2.3078;
+    const cleanZone = zoneInput.trim() || zone?.zoneName || 'Quartier';
+    const zoneKey =
+      zone?.zoneKey ||
+      `q_${cleanZone
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .slice(0, 36)}`;
 
     setSaving(true);
     try {
-      const res = await createSponsoredPoi({
-        brandName,
+      const res = await submitSponsorLead({
+        brandName: brandName.trim(),
+        contact: contact.trim(),
+        zoneName: cleanZone,
+        zoneKey,
+        city: zone?.city || '',
         color,
         bonusLabel,
         bonusType,
@@ -103,12 +146,26 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
         lng: targetLng,
         poiId: chosenPoi?.id || null,
         matchName: chosenPoi ? chosenPoi.name : null,
+        activatePreview: Boolean(zone) && activatePreview,
+        website: honeypot,
       });
-      setSponsors(res.sponsors);
-      setSuccessMsg(`« ${res.sponsor.brandName} » brille maintenant sur la carte !`);
-      onCreated();
+      setLeadStats({
+        totalWaitlist: res.totalWaitlist,
+        zoneWaitlist: res.zoneWaitlist,
+      });
+      setSuccessMsg(
+        `Place réservée pour « ${res.lead.brandName} » ! (${res.totalWaitlist} commerce${res.totalWaitlist > 1 ? 's' : ''} sur la liste d’attente). On te recontacte très vite pour activer ton mois offert.`,
+      );
+      setBrandName('');
+      setContact('');
+      fetchSponsoredPois()
+        .then(setSponsors)
+        .catch(() => {});
+      if (zone && activatePreview && res.previewSponsor) {
+        onCreated();
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible d’activer ce sponsor.');
+      setError(err instanceof Error ? err.message : 'Impossible d’enregistrer ta demande.');
     } finally {
       setSaving(false);
     }
@@ -127,12 +184,12 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
           <div>
             <span className="sponsor-tier-pill">
               <Sparkles size={13} aria-hidden="true" />
-              <span>Self-Serve 19 €/mois · Zéro commercial</span>
+              <span>Offre Pionnier · 1er mois offert · 1 sponsor par rue</span>
             </span>
-            <h1 id="sponsor-modal-title">Sponsoriser un lieu sur la carte</h1>
+            <h1 id="sponsor-modal-title">Devenir Sponsor Pionnier</h1>
             <p>
-              Transforme ton commerce local en Super-Bonus néon avec code promo interactif
-              {zone ? ` à ${zone.zoneName}` : ''}.
+              Teste ton spot néon en direct sur ta rue et réserve ta place sur la liste
+              d’attente — zéro carte bancaire, zéro inscription.
             </p>
           </div>
           <button
@@ -145,7 +202,31 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
           </button>
         </header>
 
+        <div className="waitlist-pill">
+          <Users size={14} aria-hidden="true" />
+          <span>
+            {leadStats && leadStats.totalWaitlist > 0
+              ? `${leadStats.totalWaitlist} commerce${leadStats.totalWaitlist > 1 ? 's' : ''} en liste d’attente`
+              : 'Places Pionniers ouvertes — sois le premier sur ta rue'}
+            {leadStats && zone && leadStats.zoneWaitlist > 0
+              ? ` · ${leadStats.zoneWaitlist} sur ${zone.zoneName}`
+              : ''}
+          </span>
+        </div>
+
         <form className="sponsor-form" onSubmit={handleSubmit}>
+          {/* Anti-spam honeypot */}
+          <label className="sr-only" aria-hidden="true">
+            Site web
+            <input
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+            />
+          </label>
+
           {pois.length > 0 && (
             <label className="field-block">
               <span>Choisir un commerce réel du quartier</span>
@@ -153,7 +234,7 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
                 value={selectedPoiId}
                 onChange={(e) => handleSelectPoi(e.target.value)}
               >
-                <option value="custom">Nouveau lieu / centre du quartier</option>
+                <option value="custom">Autre lieu / mon adresse</option>
                 {pois.map((poi) => (
                   <option key={poi.id} value={poi.id}>
                     {poi.name} ({poi.category})
@@ -165,14 +246,39 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
 
           <div className="field-grid-2">
             <label className="field-block">
-              <span>Nom de la marque / boutique</span>
+              <span>Nom du commerce / marque *</span>
               <input
                 type="text"
                 required
-                maxLength={32}
+                maxLength={36}
                 value={brandName}
                 onChange={(e) => setBrandName(e.target.value)}
                 placeholder="Ex. Café de la Gare"
+              />
+            </label>
+
+            <label className="field-block">
+              <span>Email, @Instagram ou Téléphone *</span>
+              <input
+                type="text"
+                required
+                maxLength={120}
+                value={contact}
+                onChange={(e) => setContact(e.target.value)}
+                placeholder="contact@cafedelagare.fr ou @moncafe"
+              />
+            </label>
+          </div>
+
+          <div className="field-grid-2">
+            <label className="field-block">
+              <span>Ville / Quartier visé</span>
+              <input
+                type="text"
+                maxLength={60}
+                value={zoneInput}
+                onChange={(e) => setZoneInput(e.target.value)}
+                placeholder="Ex. Le Marais, Paris"
               />
             </label>
 
@@ -194,16 +300,6 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
               </select>
             </label>
           </div>
-
-          <label className="field-block">
-            <span>Nom affiché du bonus</span>
-            <input
-              type="text"
-              maxLength={38}
-              value={bonusLabel}
-              onChange={(e) => setBonusLabel(e.target.value)}
-            />
-          </label>
 
           <div className="field-grid-2">
             <label className="field-block">
@@ -243,6 +339,17 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
             </div>
           </div>
 
+          {zone && (
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={activatePreview}
+                onChange={(e) => setActivatePreview(e.target.checked)}
+              />
+              <span>Tester aussi l’aperçu néon sur la carte tout de suite</span>
+            </label>
+          )}
+
           {error && (
             <div className="error-banner" role="alert">
               {error}
@@ -259,7 +366,9 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
           <div className="sponsor-submit-row">
             <button type="submit" className="btn-primary" disabled={saving}>
               <Sparkles size={16} aria-hidden="true" />
-              <span>{saving ? 'Activation…' : 'Activer en démo sur la carte'}</span>
+              <span>
+                {saving ? 'Envoi…' : 'Réserver mon mois offert (Liste d’attente)'}
+              </span>
             </button>
             <button
               type="button"
@@ -272,9 +381,22 @@ export function SponsorModal({ open, zone, pois, onClose, onCreated }: SponsorMo
         </form>
 
         <section className="roi-section" aria-labelledby="roi-title">
-          <div className="lb-title-row">
-            <BarChart3 size={15} aria-hidden="true" />
-            <h2 id="roi-title">Spots sponsorisés actifs &amp; stats ROI</h2>
+          <div className="roi-head-row">
+            <div className="lb-title-row">
+              <BarChart3 size={15} aria-hidden="true" />
+              <h2 id="roi-title">Spots sponsorisés actifs &amp; stats ROI</h2>
+            </div>
+            <button
+              type="button"
+              className="founder-link-btn"
+              onClick={() => {
+                dialogRef.current?.close();
+                onOpenAdmin();
+              }}
+            >
+              <Lock size={12} aria-hidden="true" />
+              <span>Accès fondateur</span>
+            </button>
           </div>
           <div className="roi-list">
             {sponsors.slice(0, 6).map((sp) => (
